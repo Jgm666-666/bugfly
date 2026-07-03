@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>启程 · 故事与房间</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0b0d10;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+      padding: 16px;
+      margin: 0;
+    }
+
+    #story-container {
+      max-width: 720px;
+      width: 100%;
+      background: #14181c;
+      border-radius: 42px 42px 32px 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 215, 150, 0.08);
+      padding: 28px 20px 32px;
+      position: relative;
+      backdrop-filter: blur(2px);
+      transition: background 0.8s ease, box-shadow 0.8s ease;
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 屏幕亮度随故事推进 —— 通过 JS 动态修改背景 */
+    .story-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .text-area {
+      width: 100%;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 12px 4px;
+      transition: all 0.3s;
+    }
+
+    .dialogue-line {
+      color: #efe7dd;
+      font-size: 1.5rem;
+      font-weight: 400;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      word-break: break-word;
+    }
+
+    .dialogue-line strong {
+      font-weight: 700;
+      color: #fadfad;
+    }
+
+    .sub-line {
+      color: #b9b0a4;
+      font-size: 1.1rem;
+      margin-top: 8px;
+      opacity: 0.8;
+    }
+
+    .emojis {
+      font-size: 2.2rem;
+      margin-top: 12px;
+      letter-spacing: 8px;
+      filter: drop-shadow(0 0 6px #f5cba0);
+    }
+
+    .room-card {
+      background: #1f262e;
+      border-radius: 36px;
+      padding: 24px 20px;
+      margin: 16px 0 8px;
+      width: 100%;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.02), 0 12px 24px rgba(0, 0, 0, 0.6);
+      border-left: 4px solid #d9b382;
+      text-align: left;
+      transition: all 0.3s;
+    }
+
+    .room-name {
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: #f7e3c6;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .room-detail {
+      font-size: 1rem;
+      color: #d6cdc0;
+      line-height: 1.7;
+      background: #10161b;
+      padding: 18px 16px;
+      border-radius: 24px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid #2e373f;
+    }
+
+    .hint-tap {
+      margin-top: 24px;
+      font-size: 0.9rem;
+      color: #8a8177;
+      letter-spacing: 2px;
+      background: #1f262e;
+      padding: 10px 22px;
+      border-radius: 60px;
+      display: inline-block;
+      backdrop-filter: blur(2px);
+      border: 1px solid #3b434b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      transition: 0.2s;
+    }
+
+    .hint-tap:active {
+      transform: scale(0.96);
+      background: #2b343e;
+    }
+
+    .stars {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .star {
+      position: absolute;
+      background: #ffecce;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #ffdcaa, 0 0 24px #fbc77e;
+      opacity: 0;
+      animation: twinkle 2.2s infinite alternate;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.1; transform: scale(0.8); }
+      100% { opacity: 1; transform: scale(1.3); }
+    }
+
+    .fade-enter {
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-skip {
+      background: transparent;
+      border: 1px solid #4a535e;
+      color: #b8ada0;
+      padding: 6px 18px;
+      border-radius: 60px;
+      font-size: 0.8rem;
+      margin-top: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+      background: #1a2128;
+      letter-spacing: 1px;
+    }
+
+    .btn-skip:active {
+      background: #2c3640;
+      border-color: #b19576;
+      color: #f0e0cc;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mt-2 { margin-top: 12px; }
+    .text-center { text-align: center; }
+    .w-full { width: 100%; }
+
+    /* 滚动条舒适 */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #1f262e; }
+    ::-webkit-scrollbar-thumb { background: #70665a; border-radius: 8px; }
+  </style>
+</head>
+<body>
+<div id="story-container">
+  <div class="story-screen" id="screen">
+    <!-- 动态内容由 js 渲染 -->
+    <div id="render-root" class="text-area"></div>
+    <!-- 星星容器 -->
+    <div id="stars-container" class="stars"></div>
+    <!-- 点击/提示区域 -->
+    <div id="tap-area" class="hint-tap" style="cursor: pointer;">✦ 轻触继续 · 或等待 ✦</div>
+  </div>
+</div>
+<script>
+  (function() {
+    // ---------- 故事数据 ----------
+    const chapters = [
+      { type: 'text', content: '【故事的开始发生在一个不起眼的小店\n一群热血少（老）男少（老）女因为命运聚集在这里】', emoji: '🌟✨', stars: true },
+      { type: 'text', content: '【他们性格各异，身份成迷（？）但这不影响他们在追逐音乐的路上殊途同归】', emoji: '🎸🌀', stars: false },
+      { type: 'text', content: '【“世界以痛吻我，我却报之以歌”】', emoji: '🌍❤️‍🔥', stars: false },
+      { type: 'text', content: '【“浮萍人生似水流 何苦愁闷川边柳”】', emoji: '🍃🌊', stars: false },
+      { type: 'text', content: '【“空氣裏有奶油的味道”】', emoji: '🧈☁️', stars: false },
+      { type: 'text', content: '【“想尝尝云是什么味道的……”】', emoji: '☁️🍭', stars: false },
+      { type: 'text', content: '【“有我这么完美的人是世界该感到骄傲”】', emoji: '💅✨', stars: false },
+      { type: 'text', content: '【“look in and vibe”】', emoji: '👀🎵', stars: false },
+      { type: 'text', content: '【自此，这段轰轰烈烈的征程开始了】', emoji: '🚀⚡', stars: false },
+      { type: 'text', content: '【为了让全世界都看见这群（杠掉）乐子（杠掉）人才，他们来到大名鼎鼎，远近闻名，花见花开人见人爱的“金牌洗浴中心”！】', emoji: '🛁🧖', stars: false },
+      { type: 'text', content: '【主持人“Hello  各位远道而来的BF队员们以及期待已久的观众们！你们好！ ”】', emoji: '🎤👋', stars: false },
+      { type: 'text', content: '【“欢迎来到‘没什么名’综艺”】', emoji: '📺🤪', stars: false },
+      { type: 'text', content: '【接下来你们将随机抽取你们的房间】', emoji: '🎲🏠', stars: false },
+      { type: 'room', content: '【你分配到的房间是】' },
+      { type: 'text', content: '【对你的房间还满意吗？现在让我们进行第一个活动】', emoji: '🤔🎯', stars: false },
+      { type: 'text', content: '【“突击行李箱”】', emoji: '🧳💥', stars: false, bold: true },
+    ];
+
+    // 房间列表 (14个)
+    const rooms = [
+      { name: '至尊汗蒸套间（豪华派）', detail: '原价998的VIP汗蒸房改造，全屋玉石托玛琳地暖，墙面镶着喜马拉雅盐砖。睡觉的榻榻米下面是恒温加热层，躺上去像被大地温柔地捂着。房间里自带小型岩盘浴，睡前蒸一蒸，梦里都是暖的。缺点是太热了。' },
+      { name: '淋浴隔间胶囊屋', detail: '原本是公共淋浴区的一排隔间，现在每个隔间被改造成独立胶囊舱——一张单人床、一个置物架、一盏壁灯，帘子一拉就是自己的小世界。水龙头还在，拧开还有冷水热水（但别真洗）。隔音≈0，请做好听见全层打呼噜的准备。' },
+      { name: '精油香薰冥想室', detail: '原本是精油SPA间，满墙的玻璃瓶架子还留着（虽然都空了），空气中永远飘着薰衣草和橙花的残香。房间里没有主灯，只有四盏盐灯和一圈LED蜡烛。床是悬浮式的，底下是鹅卵石铺底，赤脚踩上去像在做足底按摩。唯一的窗户被封死了。' },
+      { name: '冷水池畔玻璃屋', detail: '建在冷水池上方，地板是钢化玻璃，低头就能看见底下幽蓝的冷水（听说从来没换过）。床是吊床式的，挂在池子两端的承重柱上，睡一觉像在湖面上荡秋千。晚上池子底部有氛围灯，蓝莹莹的光从脚底透上来。' },
+      { name: '更衣室迷宫套间', detail: '由一排更衣室储物柜打通改造而成，衣柜、床头柜、甚至床板都是储物柜门拼的。每个柜子里还留着前任客人留下的东西（发圈、梳子、半管牙膏、一张写着“加油”的纸条），你可以选择继承或封存。房间结构极其复杂，进门后要走三个拐角才能看到床，半夜上厕所容易迷路在自己房间里。' },
+      { name: '中药浴汤池套房', detail: '房间里有一个缩小版的中药浴池，池底还沉着几包看不见内容的药材包。整个房间弥漫着浓郁的中药味——艾草、当归、红花混合攻击你的鼻腔。床是红木硬板床，配一个颈椎枕，宣传语是“睡一晚，腰不酸了，腿不疼了”。年轻人进去直呼“这是病房吧”，老年人进去眼含热泪说“回家了”。' },
+      { name: '冰窖理疗室', detail: '原本是冷热交替疗法里的冰窖区，常年保持10℃以下。房间里没有床，只有一个北欧风的冰榻，上面铺着仿皮草毯子。住这里需要签一份“自愿受冻同意书”。但配了一个无限量供应的电热毯和暖脚宝，据说是为了制造“被窝内外温差极大”的极致幸福感。' },
+      { name: '泡泡浴梦幻球池房', detail: '一个巨大的圆形泡泡浴池被改造成了“床池”——池底铺满软垫和抱枕，周围一圈还在咕嘟咕嘟冒泡（但那是加湿器假装的气泡）。天花板上装了星空投影，墙上挂着塑料海洋球当装饰。睡在里面像泡在一碗甜汤里。' },
+      { name: '值班经理办公室', detail: '对不起，这个房间不是洗浴区改造的——它原本就是经理办公室，是整个洗浴中心唯一有正常窗户、正常空调、正常隔音的地方。双人床、真皮沙发、独立卫浴（不是公共浴区那种）、甚至还有一台小冰箱。被称作“隐藏款”，据说只有抽签运气爆棚或跟主持人有不可告人关系的人才能住进去。' },
+      { name: '排水总管道节房', detail: '一根直径接近两米的主排水横管被截取了一段，改造成一个管状卧室。入口是一个检修口，爬进去之后是一个铺满软垫的圆形管道截面，两边用亚克力板封死。墙壁上还留着陈年的水垢痕迹，管底有极细的渗水声，像睡在下水道的心脏里。房间内唯一的灯是一条LED灯带，绕着管道内壁螺旋缠绕。住在里面的人说“感觉自己是忍者神龟”。' },
+      { name: '足疗沙发观影区', detail: '本来是足疗休息区，一排电动可调节的皮沙发被保留了下来，每个沙发配一个泡脚桶位（已清空，现在当零食筐用）。没有正式的床，三张沙发拼成一排就是你的睡铺，遥控器还在，可以一键抬脚、一键放平、一键震动按摩。墙上挂着老旧的挂壁电视，只能收到雪花台和一个循环播放洗浴中心宣传片的频道。' }
+    ];
+
+    // ---------- 状态 ----------
+    let currentIndex = 0;              // 当前播放到第几句 (0-based)
+    let roomChosen = false;           // 是否已经抽过房间
+    let chosenRoom = null;            // 抽到的房间对象
+    let timer = null;
+    let isWaiting = false;            // 是否在等待点击/定时
+    let container = document.getElementById('story-container');
+    let renderRoot = document.getElementById('render-root');
+    let tapArea = document.getElementById('tap-area');
+    let starsContainer = document.getElementById('stars-container');
+
+    // 生成星星 (点点星光)
+    function createStars(count = 45) {
+      starsContainer.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = 2 + Math.random() * 5;
+        star.style.width = size + 'px';
+        star.style.height = size + 'px';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animationDelay = (Math.random() * 5).toFixed(2) + 's';
+        star.style.animationDuration = (2 + Math.random() * 3).toFixed(2) + 's';
+        starsContainer.appendChild(star);
+      }
+    }
+
+    // 清空星星
+    function clearStars() {
+      starsContainer.innerHTML = '';
+    }
+
+    // 逐字输出 (模拟打字, 但这里由于是整句显示, 但我们尊重「逐字输出」用渐进显示)
+    // 为了效果, 我们直接渲染整句 + 表情, 但添加打字机类动画 (可以加 span)
+    function typeWriterEffect(element, text, emoji = '', bold = false) {
+      element.innerHTML = ''; 
+      // 分割成字符数组, 用span包起来实现逐字
+      const chars = text.split('');
+      const wrapper = document.createElement('div');
+      wrapper.className = 'dialogue-line';
+      if (bold) {
+        const strong = document.createElement('strong');
+        strong.textContent = text;
+        wrapper.appendChild(strong);
+      } else {
+        // 逐字span
+        chars.forEach((ch, idx) => {
+          const span = document.createElement('span');
+          span.textContent = ch;
+          span.style.opacity = '0';
+          span.style.transition = 'opacity 0.08s ease';
+          span.style.display = 'inline';
+          span.dataset.idx = idx;
+          wrapper.appendChild(span);
+        });
+      }
+      element.appendChild(wrapper);
+
+      // 表情
+      if (emoji) {
+        const emojiDiv = document.createElement('div');
+        emojiDiv.className = 'emojis';
+        emojiDiv.textContent = emoji;
+        element.appendChild(emojiDiv);
+      }
+
+      // 如果是逐字span 逐个显现
+      if (!bold) {
+        const spans = wrapper.querySelectorAll('span');
+        spans.forEach((span, i) => {
+          setTimeout(() => {
+            span.style.opacity = '1';
+          }, i * 40); // 每字40ms 速度适中
+        });
+      } else {
+        // bold 直接显示
+        wrapper.style.opacity = '1';
+      }
+    }
+
+    // 渲染当前章节
+    function renderChapter(index) {
+      const chapter = chapters[index];
+      if (!chapter) return;
+
+      // 清空根区域
+      renderRoot.innerHTML = '';
+      // 移除之前的房间卡片 (如果有)
+      const oldCard = document.querySelector('.room-card');
+      if (oldCard) oldCard.remove();
+
+      // 处理星星
+      if (chapter.stars) {
+        createStars(50);
+      } else {
+        clearStars();
+      }
+
+      // 更新背景亮度：随着句子输出变亮 (index 越大越亮)
+      const brightness = 0.12 + (index / chapters.length) * 0.35; // 0.12 ~ 0.47
+      container.style.background = `#14181c`; // 保持深色
+      container.style.boxShadow = `0 20px 40px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,215,150,${0.04 + index * 0.015})`;
+
+      // 如果是房间抽选
+      if (chapter.type === 'room') {
+        // 随机选房 (等概率)
+        if (!roomChosen) {
+          const randomIdx = Math.floor(Math.random() * rooms.length);
+          chosenRoom = rooms[randomIdx];
+          roomChosen = true;
+        }
+        // 显示房间
+        const roomDiv = document.createElement('div');
+        roomDiv.className = 'room-card fade-enter';
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'room-name';
+        nameDiv.innerHTML = `🏷️ ${chosenRoom.name}`;
+        roomDiv.appendChild(nameDiv);
+
+        const detailDiv = document.createElement('div');
+        detailDiv.className = 'room-detail';
+        detailDiv.textContent = chosenRoom.detail;
+        roomDiv.appendChild(detailDiv);
+
+        // 添加“你分配到的房间是” 文本
+        const label = document.createElement('div');
+        label.className = 'dialogue-line';
+        label.textContent = '【你分配到的房间是】';
+        label.style.fontSize = '1.6rem';
+        label.style.marginBottom = '6px';
+        label.style.color = '#f3e3ce';
+        renderRoot.appendChild(label);
+        renderRoot.appendChild(roomDiv);
+        // 表情
+        const emojiDiv = document.createElement('div');
+        emojiDiv.className = 'emojis';
+        emojiDiv.textContent = '🎰🏠✨';
+        renderRoot.appendChild(emojiDiv);
+
+        // 不需要额外等待逻辑, 统一由 tap 控制
+        return;
+      }
+
+      // 普通文本
+      const textContent = chapter.content.replace(/【|】/g, ''); 
+      const emoji = chapter.emoji || '';
+      const bold = chapter.bold || false;
+
+      // 逐字输出  (使用typeWriter)
+      typeWriterEffect(renderRoot, textContent, emoji, bold);
+
+      // 附加小字 (提示)
+      if (!chapter.stars) {
+        // 不额外处理
+      }
+    }
+
+    // 清理定时器
+    function clearTimer() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    // 进入下一句 (由点击或定时触发)
+    function nextChapter() {
+      if (isWaiting) return; // 防止重复触发
+      clearTimer();
+
+      // 判断当前是否已经到最后一句
+      if (currentIndex >= chapters.length - 1) {
+        // 到达结尾 可重置或保持, 我们保留最后一句
+        tapArea.textContent = '✦ 故事待续 · 轻触重温 ✦';
+        // 重置状态 但保留当前画面
+        return;
+      }
+
+      // 移动到下一句
+      currentIndex++;
+      // 如果是 room 类型但已经抽过房间，直接跳过（已经抽过, 但 room 只出现一次）
+      if (chapters[currentIndex] && chapters[currentIndex].type === 'room' && roomChosen) {
+        // 但是目前设计只有第14句是room，所以不会重复触发
+        // 但为了安全：直接再往后走
+        currentIndex++;
+      }
+
+      // 如果越界，则停
+      if (currentIndex >= chapters.length) {
+        currentIndex = chapters.length - 1;
+        tapArea.textContent = '✦ 终 · 轻触重温 ✦';
+        return;
+      }
+
+      // 渲染
+      renderChapter(currentIndex);
+      // 设置等待
+      startWait();
+
+      // 如果当前渲染的是 room，则等待时间改为 30s (在startWait里判断)
+      if (chapters[currentIndex] && chapters[currentIndex].type === 'room') {
+        // 但我们已经渲染了, 在startWait中会根据类型设置不同定时
+      }
+    }
+
+    // 开始等待 (点击或定时)
+    function startWait() {
+      clearTimer();
+      const chapter = chapters[currentIndex];
+      let waitTime = 10000; // 默认10s
+      if (chapter && chapter.type === 'room') {
+        waitTime = 30000; // 30s
+      }
+      // 最后一句无定时
+      if (currentIndex === chapters.length - 1) {
+        waitTime = 0; // 不自动跳转
+        tapArea.textContent = '✦ 终章 · 轻触重温 ✦';
+        isWaiting = false;
+        return;
+      }
+
+      isWaiting = true;
+      tapArea.textContent = '✦ 轻触继续 · 或等待 ✦';
+
+      // 设置定时
+      if (waitTime > 0) {
+        timer = setTimeout(() => {
+          isWaiting = false;
+          nextChapter();
+        }, waitTime);
+      }
+    }
+
+    // 点击处理
+    function handleTap() {
+      if (isWaiting) {
+        // 用户点击，立即继续
+        clearTimer();
+        isWaiting = false;
+        nextChapter();
+      } else {
+        // 如果不在等待，但需要进入下一句（比如最后一句 点击重置）
+        if (currentIndex === chapters.length - 1) {
+          // 重置到开头 (但保留星光)
+          currentIndex = 0;
+          roomChosen = false;
+          chosenRoom = null;
+          renderChapter(0);
+          startWait();
+          tapArea.textContent = '✦ 轻触继续 · 或等待 ✦';
+        } else {
+          // 安全fallback
+          nextChapter();
+        }
+      }
+    }
+
+    // 初始化
+    function init() {
+      // 清空
+      renderRoot.innerHTML = '';
+      clearStars();
+      // 初始暗色
+      container.style.background = '#0b0d10';
+      // 第一句
+      currentIndex = 0;
+      roomChosen = false;
+      chosenRoom = null;
+      renderChapter(0);
+      startWait();
+
+      // 点击事件
+      tapArea.addEventListener('click', handleTap);
+      // 也支持点击整个屏幕 (除了 tap-area 本身)
+      document.getElementById('story-container').addEventListener('click', function(e) {
+        if (e.target.closest('#tap-area')) return;
+        handleTap();
+      });
+    }
+
+    init();
+  })();
+</script>
+</body>
+</html>
